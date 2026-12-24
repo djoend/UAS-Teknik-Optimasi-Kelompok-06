@@ -1,0 +1,379 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+
+%================================================
+% Sumber untuk pdfLaTeX. Letakkan notebook hasil eksekusi di sebelah berkas ini.
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,geometry,amsmath,amssymb,graphicx,booktabs,float,tabularx}
+\usepackage{caption,titlesec,fancyhdr,embedfile}
+\usepackage[hidelinks]{hyperref}
+\geometry{a4paper,left=1.5cm,right=1.5cm,top=2cm,bottom=1.75cm,columnsep=0.6cm,headheight=13pt,headsep=12pt}
+\hypersetup{pdftitle={Kajian model linear programming menu MBG dengan metode simpleks},
+pdfauthor={Shafira Nabila Noer Poerwanto, Muhammad Rif'at Syarief, Novia Djoend Lestari},
+pdfsubject={Teknik Optimasi, Kelompok 06, 2023C},pdfdisplaydoctitle=true}
+\newcommand{\kodeurl}{https://drive.google.com/file/d/17RGOhXOQwcJjEa_Ye93XhoTVCUMY0B7R/view?usp=drivesdk}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{2pt}
+\setlength{\intextsep}{7pt plus 1pt minus 2pt}
+\setlength{\emergencystretch}{1.2em}
+\setlength{\columnsep}{0.6cm}
+\hyphenpenalty=6500
+\exhyphenpenalty=6500
+\widowpenalty=9000
+\clubpenalty=9000
+\raggedbottom
+\renewcommand{\tablename}{Tabel}
+\captionsetup{font=small,labelfont=bf,labelsep=period,skip=4pt,position=top}
+\titleformat{\section}{\normalfont\large\bfseries\centering}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt}{5pt}
+\titlespacing*{\subsection}{0pt}{7pt}{3pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{\small TEKNIK OPTIMASI \enspace\textbar\enspace UJIAN AKHIR SEMESTER}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{document}
+\IfFileExists{UAS_TO_Kelompok06.ipynb}{%
+\embedfile[filespec=UAS_TO_Kelompok06.ipynb,ucfilespec=UAS\_TO\_Kelompok06.ipynb,mimetype=application/x-ipynb+json,desc={Kode Python dan hasil komputasi K1-K5}]{UAS_TO_Kelompok06.ipynb}}{}
+\twocolumn[{
+\begin{center}
+{\Large\bfseries Kajian Model Linear Programming Penentuan Komposisi Gizi Menu\\[2pt]
+Makan Bergizi Gratis Siswa Sekolah Dasar dengan Metode Simpleks\par}
+\vspace{4pt}
+Mini Journal Review \enspace\textbar\enspace Teknik Optimasi \enspace\textbar\enspace Kelompok 06, Kelas 2023C\par
+\vspace{9pt}
+\begin{tabular*}{0.98\textwidth}{@{\extracolsep{\fill}}ccc@{}}
+\textbf{Shafira Nabila Noer Poerwanto} & \textbf{Muhammad Rif'at Syarief} & \textbf{Novia Djoend Lestari}\\
+\small 23031554011 & \small 23031554053 & \small 23031554220
+\end{tabular*}\\[3pt]
+{\small Program Studi Sains Data, Fakultas Matematika dan Ilmu Pengetahuan Alam, Universitas Negeri Surabaya}\par
+\vspace{9pt}
+\textbf{Ringkasan}
+\end{center}
+\vspace{-4pt}
+\noindent
+Kajian ini menguji apakah dua skema simpleks menghasilkan komposisi dan biaya yang sama untuk lima menu Makan Bergizi Gratis bagi siswa sekolah dasar. Setiap menu dimodelkan sebagai program linear yang meminimumkan biaya bahan per porsi dengan sebelas batas minimum gizi dan pagu Rp10.000. Kami menyelesaikan model awal menggunakan simpleks dual HiGHS dan bentuk standarnya menggunakan simpleks primal Big M simbolik di Python. Pada kelima menu, semua variabel artifisial bernilai nol. Biaya minimum dan seluruh 25 takaran bahan dari kedua skema sama dalam toleransi absolut $10^{-7}$ pada satuan masing-masing. Hasil juga sesuai dengan angka yang dilaporkan artikel hingga ketelitian empat desimal. Kombinasi beras, buncis, tahu, ayam, dan pisang raja memiliki biaya terendah sebesar Rp5.947,22 per porsi. Pembulatan ke gram terdekat mengakibatkan empat kendala gizi tidak terpenuhi. Pembulatan ke atas memenuhi seluruh batas model dasar dengan biaya Rp6.002,20. Dalam simulasi terpisah, kelima menu masih terjangkau ketika buah diwajibkan minimal 50 gram, tetapi hanya dua menu tetap layak saat batas atas energi dan berat bahan diterapkan bersamaan. Penerapan di dapur memerlukan verifikasi satuan pangan, ukuran saji, dan harga setempat.\par
+\vspace{4pt}
+\noindent\textbf{Kata kunci}\quad \textit{program linear, metode simpleks, Big M, optimasi biaya, Makan Bergizi Gratis.}\par
+\vspace{6pt}
+\hrule
+\vspace{6pt}
+}]
+
+\section{Pendahuluan}
+
+Penentuan takaran bahan untuk satu porsi Makan Bergizi Gratis (MBG) melibatkan dua pertanyaan. Apakah seluruh batas minimum gizi dapat dipenuhi dengan anggaran yang tersedia? Jika dapat, berapa biaya terendahnya? Ketika biaya dan kandungan gizi sebanding dengan berat bahan, persoalan ini termasuk \textit{diet problem} yang dapat dirumuskan sebagai program linear (LP) \cite{stigler}.
+
+Artikel yang dikaji adalah karya Bahri, Wibowo, Nisa, Razaqi, Khairunnisa, Zulkarman, dan Hibatullah berjudul \textit{``Pemodelan Matematika Penentuan Komposisi Gizi Menu Makan Bergizi Gratis untuk Siswa Sekolah Dasar dengan Metode Simpleks''}, \textit{Mandalika Mathematics and Education Journal} Vol.~7 No.~4, Desember 2025, hlm.~1828--1839, DOI \href{https://doi.org/10.29303/jm.v7i4.10667}{10.29303/jm.v7i4.10667} \cite{artikelutama}.
+
+Penulis mencari biaya minimum untuk lima kombinasi menu dengan pagu Rp10.000 per porsi dan target yang mereka nyatakan sebagai 30\% Angka Kecukupan Gizi (AKG). Data bersumber dari Tabel Komposisi Pangan Indonesia (TKPI) 2017 \cite{tkpi}, Permenkes No.~28 Tahun 2019 \cite{akg}, dan harga daring tahun 2025, termasuk dari Toko Daring LKPP.
+
+Kami merekonstruksi model, membandingkan dua skema penyelesaian di Python, lalu menguji konsekuensi pembulatan dan pembatasan porsi. Nomor persamaan dalam pembahasan mengacu pada laporan ini.
+
+\section{Formulasi Model Matematis}
+
+Setiap kombinasi $k=1,\ldots,5$ membentuk satu LP untuk satu porsi. Indeks $j$ menyatakan posisi bahan dalam Tabel~\ref{tab:komb}, sedangkan $i=1,\ldots,11$ menyatakan zat gizi. Masing-masing menu dioptimalkan dahulu, kemudian biaya minimumnya dibandingkan.
+
+\begin{table}[H]
+\centering
+\caption{Lima kombinasi menu dan harga bahan (Rp/g)}
+\label{tab:komb}
+\footnotesize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}clllll@{}}
+\toprule
+$k$ & $x_1$ pokok & $x_2$ sayur & $x_3$ nabati & $x_4$ hewani & $x_5$ buah\\
+\midrule
+1 & Beras 10 & Buncis 10,9 & Tahu 12 & Ayam 40 & P. raja 11\\
+2 & Beras 10 & Bayam 7,5 & Tempe 17 & Ayam 40 & P. ambon 15\\
+3 & Bihun 24,6 & Wortel 11,6 & Tahu 12 & Telur 18 & Semangka 12\\
+4 & Bihun 24,6 & Kangkung 6 & Tahu 12 & Ayam 40 & Pepaya 8,5\\
+5 & Beras 10 & Bayam 7,5 & Tempe 17 & Telur 18 & P. ambon 15\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\noindent Pada Tabel~1 artikel (hlm.~1831), nama bahan $x_1$ untuk K2--K5 berbeda dari pembahasan pada hlm.~1837. Kami mengikuti pembahasan untuk nama bahan, yaitu beras pada K2 dan K5 serta bihun pada K3 dan K4. Harga dan koefisien mengikuti persamaan pada hlm.~1831--1833.
+
+\subsection{Variabel Keputusan}
+\begin{equation}
+x_j = \text{berat bahan ke-}j\text{ per porsi (g)},\quad j=1,\ldots,5.
+\end{equation}
+Variabel kontinu dapat bernilai nol. Daftar bahan hanya menyatakan pilihan yang tersedia. Artikel menyebut bahan yang akan dimasak dan buah yang akan dikonsumsi. Kami menafsirkan berat sebagai bagian yang dapat dimakan sebelum pengolahan karena TKPI menggunakan acuan per 100~g bagian yang dapat dimakan.
+
+\subsection{Fungsi Tujuan}
+
+Harga $c_{kj}$ dinyatakan dalam Rp/g. Untuk menu $k$, fungsi tujuan meminimumkan biaya bahan dalam rupiah.
+\begin{equation}
+\min Z_k=c_k^\top x=\sum_{j=1}^{5}c_{kj}x_j.\label{eq:lp}
+\end{equation}
+Dengan harga pada baris pertama Tabel~\ref{tab:komb}, diperoleh
+\begin{equation}
+\min Z_1=10x_1+10{,}9x_2+12x_3+40x_4+11x_5.
+\end{equation}
+
+\subsection{Kendala}
+
+Matriks $A_k=[a_{ij}]$ berukuran $11\times5$. Entri $a_{ij}$ mengukur kandungan zat gizi $i$ per gram bahan $j$ pada menu $k$. Vektor $b$ memuat target minimum dalam satuan tiap baris. Model menggunakan kendala berikut.
+
+\begin{align}
+A_k x &\geq b, \label{eq:gizi}\\
+c_k^\top x &\leq 10.000, \label{eq:pagu}\\
+x &\geq 0. \label{eq:nn}
+\end{align}
+Persamaan~\eqref{eq:gizi} menetapkan sebelas batas gizi minimum, \eqref{eq:pagu} membatasi biaya bahan, dan \eqref{eq:nn} mencegah berat negatif. Tabel~\ref{tab:A1} menyajikan parameter K1. Matriks K2--K5 tersedia di Bagian~2 notebook.
+
+\begin{table}[H]
+\centering
+\caption{Matriks $A_1$ (per gram bahan) dan target $b$}
+\label{tab:A1}
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Gizi (satuan) & Beras & Buncis & Tahu & Ayam & P.~raja & $b$\\
+\midrule
+Energi (kkal) & 3,53 & 0,34 & 0,80 & 2,98 & 1,20 & 495\\
+Protein (g) & 0,070 & 0,024 & 0,109 & 0,182 & 0,012 & 12\\
+Lemak (g) & 0,050 & 0,003 & 0,047 & 0,250 & 0,002 & 16,5\\
+Karbohidrat (g) & 0,800 & 0,072 & 0,008 & 0 & 0,318 & 75\\
+Kalsium (mg) & 0,05 & 1,01 & 2,23 & 0,14 & 0,10 & 300\\
+Folat ($\mu$g) & 0,182 & 0,330 & 0,2213 & 5,9123 & 0,220 & 120\\
+Besi (mg) & 0,080 & 0,007 & 0,034 & 0,015 & 0,008 & 3\\
+Vitamin A ($\mu$g) & 0 & 0 & 0 & 2,45 & 0 & 150\\
+Vitamin B1 (mg) & 0,0012 & 0,0005 & 0,0001 & 0,0008 & 0,0006 & 0,27\\
+Vitamin C (mg) & 0 & 0,11 & 0 & 0 & 0,10 & 13,5\\
+Serat (g) & 0,024 & 0,019 & 0,001 & 0 & 0,530 & 8,4\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Pada K1, vitamin C hanya berasal dari buncis dan pisang raja. Dengan satuan mg, syaratnya adalah
+\[
+0{,}11x_2+0{,}10x_5\geq13{,}5.
+\]
+Pada solusi optimum, sekitar 117,4679~g buncis dan 5,7853~g pisang raja menghasilkan 13,50~mg vitamin C. Pengurangan salah satu bahan mengharuskan bahan lainnya bertambah agar batas ini tetap terpenuhi. Perubahan itu juga memengaruhi serat dan kalsium.
+
+\subsection{Asumsi Model}
+Biaya dan kandungan gizi bertambah sebanding dengan berat masing-masing bahan (proporsionalitas). Total keduanya merupakan penjumlahan kontribusi tiap bahan (aditivitas). Model mengizinkan pecahan gram (divisibilitas) serta menganggap harga, komposisi dan target tetap. Artikel memakai satu vektor target bagi seluruh siswa SD.
+
+Dalam replikasi, koefisien yang tidak muncul pada persamaan artikel diisi nol. Kehilangan zat gizi selama pemasakan, susut berat, sisa makanan dan variasi harga antardaerah belum dimodelkan. Oleh karena itu, takaran hasil optimasi masih perlu dikonversi ke porsi siap saji.
+
+\section{Metode Penyelesaian}
+Simpleks berpindah antarsolusi basis melalui operasi pivot untuk memperbaiki fungsi tujuan \cite{taha}. Artikel menggunakan AtoZmath. Kemunculan penalti $M$ pada tabel awalnya (Gambar~6, hlm.~1835) menjadi dasar rekonstruksi Big M berikut.
+
+\subsection{Bentuk Standar dan Penalti Big M}
+Titik $x=0$ melanggar semua target gizi. Agar tersedia basis awal, setiap kendala minimum diberi surplus $s_i$ dan variabel artifisial $u_i$. Variabel $s_{12}$ menyatakan sisa pagu. Untuk setiap menu, bentuk standarnya ialah
+\[
+ A_kx-s+u=b,\qquad c_k^\top x+s_{12}=10.000,
+\]
+dengan $x,s,u,s_{12}\geq0$ dan $s,u\in\mathbb{R}^{11}$. Sebagai contoh, baris vitamin A pada K1 menjadi $2{,}45x_4-s_8+u_8=150$. Bentuk tujuan yang berpenalti adalah
+\begin{equation}
+\min Z_{M,k}=c_k^\top x+M\sum_{i=1}^{11}u_i.\label{eq:bigm}
+\end{equation}
+
+Basis awal terdiri atas $u_1,\ldots,u_{11},s_{12}$. Saat $x=s=0$, nilai $u=b$ dan $s_{12}=10.000$. Penalti memberi prioritas pada penghapusan variabel artifisial. Setelah semuanya nol, hanya biaya bahan yang tersisa dalam tujuan.
+
+\subsection{Pivot Pertama K1}
+\textbf{Variabel masuk.} Dengan konvensi $Z_j-C_j$, nilai awal kolom $x_j$ adalah $M\sum_i a_{ij}-c_j$. Koefisien $M$ berturut-turut sebesar 4,7872, 1,9155, 3,4504, 11,9301 dan 2,4906. Kolom ayam, $x_4$, memiliki nilai terbesar, yaitu $11{,}9301M-40$.
+
+\textbf{Variabel keluar.} Dari baris dengan elemen kolom $x_4$ positif, rasio terkecil diperoleh pada folat. Nilai $120/5{,}9123\approx20{,}2967$ lebih kecil daripada rasio vitamin A sebesar $150/2{,}45\approx61{,}2245$. Dengan demikian, $u_6$ keluar dan elemen pivotnya 5,9123.
+
+\textbf{Operasi baris.} Baris folat dinormalkan menjadi $R_6'=R_6/5{,}9123$. Pembaruan $R_8'=R_8-2{,}45R_6'$ mengubah ruas kanan vitamin A menjadi
+\[
+150-2{,}45(120/5{,}9123)\approx100{,}2732.
+\]
+Pada tahap ini, ayam baru mencapai 20,2967~g. Nilai $u_8$ yang masih positif menunjukkan kekurangan vitamin A pada solusi sementara.
+
+\textbf{Kriteria berhenti.} Variabel artifisial yang keluar ditetapkan nol. Proses berhenti ketika setiap kolom yang masih diizinkan memenuhi $Z_j-C_j\leq0$. Solusi model asal diterima jika seluruh $u_i=0$ dan kendala~\eqref{eq:gizi}--\eqref{eq:nn} terpenuhi. Pada optimum K1, batas vitamin A aktif sehingga berat ayam mencapai 61,2245~g.
+
+\section{Hasil dan Pembahasan}
+
+\subsection{Hasil Penelitian dalam Artikel}
+
+Tabel~\ref{tab:hasil} merangkum hasil Tabel~2--6 artikel (hlm.~1836). K1 termurah, disusul K2, K4, K3, lalu K5. Semua biaya berada di bawah pagu. Hanya K1 memuat buah dengan berat positif. Penulis mengaitkan ketiadaan buah pada empat menu lain dengan anggaran. Kami menguji penjelasan tersebut melalui sisa pagu dan biaya tereduksi.
+
+\begin{table}[H]
+\centering
+\caption{Solusi optimal artikel (g) dan biaya minimum, dibulatkan dua desimal untuk tampilan}
+\label{tab:hasil}
+\small
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}crrrrrr@{}}
+\toprule
+$k$ & $x_1$ & $x_2$ & $x_3$ & $x_4$ & $x_5$ & $Z^*$ (Rp)\\
+\midrule
+1 & 126,15 & 117,47 & 74,39 & 61,22 & 5,79 & 5.947,22\\
+2 & 315,46 & 32,93 & 42,75 & 61,22 & 0 & 6.577,22\\
+3 & 81,82 & 75,00 & 22,36 & 245,90 & 0 & 7.577,35\\
+4 & 73,37 & 375,18 & 15,99 & 61,22 & 0 & 6.696,92\\
+5 & 338,48 & 32,93 & 3,28 & 245,90 & 0 & 8.113,74\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Analisis dan Evaluasi}
+\textbf{Kendala aktif.} Suatu batas gizi aktif bila $|(A_kx-b)_i|\leq10^{-7}$ pada solusi sebelum pembulatan. Kalsium dan vitamin A aktif di semua menu. Kendala aktif tambahan meliputi vitamin B1, vitamin C, dan serat pada K1, vitamin C dan serat pada K2 dan K5, karbohidrat dan vitamin C pada K3, serta karbohidrat dan serat pada K4. Serat K3 mencapai 8,5042~g dan vitamin C K4 mencapai 63,7799~mg sehingga keduanya melampaui target.
+
+\textbf{Harga bayangan.} Pada K1, kenaikan kecil target vitamin A menambah biaya sekitar Rp13,44 per $\mu$g. Optimasi ulang untuk kenaikan dari 150 menjadi 160~$\mu$g menghasilkan tambahan Rp134,38. Pengaruh ini berlaku secara lokal. Perbandingan antarzat gizi harus memperhatikan perbedaan satuan.
+
+\textbf{Pagu dan buah.} Sisa pagu berkisar Rp1.886,26 hingga Rp4.052,78. Penghapusan pagu tidak mengubah biaya minimum. Pada K2--K5, buah berada di batas bawah nol dengan biaya tereduksi positif sebesar Rp2,71--Rp7,29/g. Untuk harga dan komposisi yang diuji, menambah sedikit buah dari nol menaikkan biaya minimum. Hal ini menjelaskan mengapa buah tidak dipilih meskipun anggaran masih tersedia.
+
+\textbf{Kekuatan dan keterbatasan.} Model memungkinkan penelusuran biaya tiap bahan dan pemeriksaan sebelas batas sekaligus. Namun, ketiadaan batas atas menghasilkan energi sekitar 1.365~kkal pada K2 dan 1.584~kkal pada K5, jauh di atas batas minimum 495~kkal. Porsi kangkung K4 mencapai 375~g. Model juga mengizinkan satu komponen menu bernilai nol.
+
+Target gizi perlu dibedakan menurut umur. Untuk kelompok 7--9 tahun, 30\% AKG serat dan folat masing-masing 6,9~g dan 90~$\mu$g \cite{akg}. Artikel menggunakan 8,4~g dan 120~$\mu$g. Kami mempertahankan kedua angka tersebut pada model dasar agar perbandingan metode menggunakan masalah yang sama.
+
+\section{Implementasi Komputasional}
+
+\noindent\textbf{Kode Python.} \href{\kodeurl}{\underline{Buka notebook di Google Drive}} atau gunakan lampiran PDF. Jalankan semua sel berurutan. Bagian~7.2--7.4 memuat perbandingan dan riwayat pivot.
+
+\subsection{Implementasi Persamaan (2) dan (7)}
+\textbf{Skema langsung.} Persamaan~\eqref{eq:lp} dengan kendala~\eqref{eq:gizi}--\eqref{eq:nn} diselesaikan memakai \texttt{scipy.optimize.linprog} dengan \texttt{method="highs-ds"} \cite{scipy,highs}. Simpleks dual HiGHS menerima baris gizi dalam \texttt{A\_ub} setelah $A_kx\geq b$ diubah menjadi $-A_kx\leq-b$. Harga bayangan gizi sama dengan negatif nilai marginalnya.
+
+\textbf{Skema Big M.} Untuk Persamaan~\eqref{eq:bigm}, kami menyusun tabel simpleks primal berisi 12 baris kendala dan 28 variabel. Operasi pivot menggunakan pecahan eksak. Setiap $\alpha M+\beta$ disimpan sebagai pasangan $(\alpha,\beta)$. Algoritma membandingkan $\alpha$ terlebih dahulu dan memakai $\beta$ jika $\alpha$ sama. Dengan demikian, tidak perlu menetapkan angka penalti yang sangat besar.
+
+\textbf{Kesetaraan.} Untuk setiap $x$ yang layak pada model awal, pilih $s=A_kx-b$, $s_{12}=10.000-c_k^\top x$, dan $u=0$. Sebaliknya, bila $u=0$ pada bentuk standar, diperoleh $A_kx=b+s\geq b$ dan $c_k^\top x=10.000-s_{12}\leq10.000$. Kedua skema kemudian meminimumkan biaya yang sama atas himpunan $x$ yang sama. Jika terdapat beberapa optimum, takaran yang dipilih dapat berbeda.
+
+\subsection{Perbandingan Hasil Python}
+\begin{table}[H]
+\centering
+\caption{Hasil Persamaan~(2) dan (7) per porsi. Biaya dalam rupiah dan selisih berat dalam gram.}
+\label{tab:banding}
+\footnotesize
+\setlength{\tabcolsep}{1.5pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}crrrrr@{}}
+\toprule
+Menu & \multicolumn{1}{c}{Pers. (2)} & \multicolumn{1}{c}{Pers. (7)} & $|\Delta Z|$ & $\max_j|\Delta x_j|$ & $\sum u_i$\\
+& \multicolumn{1}{c}{HiGHS} & \multicolumn{1}{c}{Big M} & (Rp) & (g) & \\
+\midrule
+K1 & 5.947,2192 & 5.947,2192 & 0 & $1{,}42\cdot10^{-14}$ & 0\\
+K2 & 6.577,2249 & 6.577,2249 & 0 & 0 & 0\\
+K3 & 7.577,3526 & 7.577,3526 & $9{,}09\cdot10^{-13}$ & $1{,}42\cdot10^{-14}$ & 0\\
+K4 & 6.696,9234 & 6.696,9234 & 0 & $1{,}71\cdot10^{-13}$ & 0\\
+K5 & 8.113,7367 & 8.113,7367 & 0 & $5{,}68\cdot10^{-14}$ & 0\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\noindent Kedua skema mencapai solusi optimal untuk kelima menu dan memenuhi seluruh kendala asal. Sebelum pembulatan, selisih absolut biaya dan masing-masing dari 25 takaran lebih kecil dari $10^{-7}$ dalam satuan terkait. Seluruh 55 variabel artifisial bernilai tepat nol. Selisih sangat kecil pada Tabel~\ref{tab:banding} muncul saat membandingkan hasil dalam aritmetika titik mengambang. Terhadap angka cetak artikel, selisih maksimum mencapai Rp0,000043 dan 0,000047~g, sesuai pembulatan empat desimal.
+
+Sebagai contoh, biaya K3 tampak sama hingga empat desimal, tetapi selisih sebelum pembulatan adalah $9{,}09\times10^{-13}$ rupiah. Selisih terbesar antarberat muncul pada K4, hanya $1{,}71\times10^{-13}$~g.
+
+\textbf{Mengapa jumlah langkah berbeda?} HiGHS melaporkan 5, 3, 4, 3, dan 4 iterasi untuk K1--K5. Big M memerlukan 13, 12, 13, 14, dan 13 pivot. Jika tabel awal dihitung, jumlah tabel menjadi 14, 13, 14, 15, dan 14, sesuai angka artikel. Kesesuaian jumlah tabel tidak membuktikan bahwa urutan pivotnya identik. Simpleks primal dan dual dapat berawal dari basis berbeda.
+
+Pada K1, semua $u_i$ sudah nol setelah pivot ke-12, tetapi biaya masih Rp6.465,87. Pada pivot ke-13, $x_2$ masuk dan $s_{11}$ keluar. Biaya turun Rp518,65 menjadi Rp5.947,22. Contoh ini menunjukkan mengapa kelayakan saja belum menjamin biaya terendah.
+
+\subsection{Simulasi Batas Menu}
+Tabel~\ref{tab:skenario} merangkum tiga uji terpisah atas model dasar. Skenario (a) mewajibkan sedikitnya 50~g buah, (b) hanya mengganti target serat menjadi 6,9~g, dan (c) membatasi energi hingga 594~kkal serta setiap bahan hingga 250~g. Batas 594~kkal adalah 120\% dari 495~kkal. Angka tersebut merupakan asumsi pengujian kelompok.
+
+\begin{table}[H]
+\centering
+\caption{Biaya minimum (Rp) pada tiga simulasi kelompok}
+\label{tab:skenario}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}crrrr@{}}
+\toprule
+$k$ & Dasar & (a) Buah & (b) Serat & (c) Batas atas\\
+\midrule
+1 & 5.947,22 & 6.124,69 & 5.935,40 & 6.121,05\\
+2 & 6.577,22 & 6.902,89 & 5.959,01 & tidak layak\\
+3 & 7.577,35 & 8.039,22 & 7.577,35 & tidak layak\\
+4 & 6.696,92 & 6.832,47 & 6.612,32 & 7.157,22\\
+5 & 8.113,74 & 8.439,40 & 7.495,52 & tidak layak\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Dalam skenario (a), semua menu tetap di bawah pagu. Pada K1, tambahan biayanya Rp177,47 per porsi. Pada skenario (b), biaya K3 tetap karena syarat serat sudah terlampaui dalam model dasar.
+
+Dalam skenario (c), hanya K1 dan K4 layak. K2 masih layak jika setiap batas atas diuji terpisah, tetapi gabungannya tidak layak. K3 dan K5 sudah tidak layak dengan batas energi saja. Ketika setiap bahan dibatasi 250~g, energi minimum K2, K3, dan K5 berturut-turut 715,10, 681,29 dan 1.128,07~kkal. Semuanya melebihi 594~kkal. Menghapus syarat serat tidak menurunkan energi minimum K3. Status tidak layak menunjukkan tidak ada solusi yang memenuhi seluruh batas skenario.
+
+\subsection{Kepekaan Data dan Penerapan di Dapur}
+\textbf{Satuan koefisien.} Entri pisang raja ER089 pada TKPI \cite{tkpi} mencantumkan 5,3~g serat per 100~g atau 0,053~g/g. Model K1 memakai 0,53~g/g. Bila hanya angka ini diubah menjadi 0,053, berat buah naik dari 5,79 menjadi 90,83~g dan biaya menjadi Rp6.288,59. Artikel tidak merinci kode pangan, sehingga perbedaan ini memerlukan penelusuran lebih lanjut.
+
+Mengubah serat wortel K3 dari 0,10 menjadi 0,010~g/g menyisakan maksimum 4,3073~g serat pada pagu Rp10.000, kurang dari target 8,4~g. Sebaliknya, perubahan besi kangkung K4 dari 0,23 menjadi 0,023~mg/g tidak mengubah solusi. Setiap uji mengubah satu koefisien saja.
+
+\textbf{Ketelitian timbangan.} Bagaimana jika petugas hanya dapat menimbang dalam gram bulat? Kami menerapkan dua aturan pembulatan langsung pada solusi K1 presisi penuh, lalu menghitung ulang semua kendala model dasar.
+
+\begin{table}[H]
+\centering
+\caption{Dampak pembulatan takaran K1 per porsi}
+\label{tab:pembulatan}
+\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Ukuran & Optimum & Terdekat & Ke atas\\
+\midrule
+Beras (g) & 126,15 & 126 & 127\\
+Buncis (g) & 117,47 & 117 & 118\\
+Tahu (g) & 74,39 & 74 & 75\\
+Ayam (g) & 61,22 & 61 & 62\\
+Pisang raja (g) & 5,79 & 6 & 6\\
+\midrule
+Biaya (Rp) & 5.947,22 & 5.929,30 & 6.002,20\\
+Batas gizi terpenuhi & 11/11 & 7/11 & 11/11\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\noindent Pembulatan ke gram terdekat pada Tabel~\ref{tab:pembulatan} menghemat Rp17,92, tetapi kalsium kurang 1,37~mg, vitamin A kurang 0,55~$\mu$g, vitamin B1 kurang 0,0005~mg, dan vitamin C kurang 0,03~mg.
+
+\newpage
+\noindent Pembulatan ke atas menambah biaya Rp54,98 per porsi dan memenuhi semua batas model dasar. Cara ini menghasilkan satu takaran layak pada ketelitian 1~g. Untuk mencari biaya minimum dalam gram bulat, diperlukan optimasi bilangan bulat.
+
+\textbf{Langkah penerapan.} Dapur perlu mencocokkan kode pangan, memperbarui harga pemasok, menimbang bahan sebelum dan sesudah dimasak, serta menguji penerimaan siswa. Target per kelompok umur dan batas saji yang disepakati perlu dimasukkan ke model, lalu kelayakan setiap menu diuji kembali.
+
+\section{Kesimpulan}
+Simpleks dual pada Persamaan~\eqref{eq:lp} dan simpleks primal Big M pada Persamaan~\eqref{eq:bigm} menghasilkan biaya dan takaran yang sama dalam toleransi $10^{-7}$ untuk seluruh menu. Semua variabel artifisial nol, sehingga penalti hilang dan tujuan kembali menjadi biaya bahan. K1 memiliki biaya minimum Rp5.947,22 per porsi pada parameter artikel.
+
+Pagu tidak aktif pada kelima menu. Buah minimal 50~g tetap terjangkau untuk semua kombinasi, sedangkan batas atas energi dan berat bahan secara bersamaan hanya dapat dipenuhi K1 dan K4. Perubahan hasil akibat pembulatan dan konversi satuan menunjukkan pentingnya pemeriksaan ulang data dan takaran sebelum penerapan.
+
+\renewcommand{\refname}{Daftar Pustaka}
+
+\normalsize
+\begin{thebibliography}{99}
+\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+
+\bibitem{artikelutama}
+S. Bahri, V. R. Wibowo, A. K. Nisa, A. Razaqi, M. Khairunnisa, R. Zulkarman, dan A. N. Hibatullah,
+``Pemodelan matematika penentuan komposisi gizi menu makan bergizi gratis untuk siswa sekolah dasar dengan metode simpleks,''
+\textit{Mandalika Mathematics and Education Journal}, vol. 7, no. 4, pp. 1828--1839, 2025.
+\href{https://doi.org/10.29303/jm.v7i4.10667}{DOI 10.29303/jm.v7i4.10667}. \href{https://jurnalfkip.unram.ac.id/index.php/MANDALIKA/article/view/10667}{\underline{Laman jurnal}}.
+
+\bibitem{akg}
+Kementerian Kesehatan Republik Indonesia,
+\textit{Peraturan Menteri Kesehatan Nomor 28 Tahun 2019 tentang Angka Kecukupan Gizi yang Dianjurkan untuk Masyarakat Indonesia},
+Jakarta, 2019.
+
+\bibitem{tkpi}
+Kementerian Kesehatan Republik Indonesia,
+\textit{Tabel Komposisi Pangan Indonesia 2017},
+Jakarta: Direktorat Jenderal Kesehatan Masyarakat, 2018.
+
+\bibitem{stigler}
+G. J. Stigler,
+``The cost of subsistence,''
+\textit{Journal of Farm Economics}, vol. 27, no. 2, pp. 303--314, 1945.
+
+\bibitem{taha}
+H. A. Taha,
+\textit{Operations Research: An Introduction}, 10th ed.,
+Pearson, 2017.
+
+\bibitem{highs}
+Q. Huangfu dan J. A. J. Hall,
+``Parallelizing the dual revised simplex method,''
+\textit{Mathematical Programming Computation}, vol. 10, no. 1, pp. 119--142, 2018.
+
+\bibitem{scipy}
+P. Virtanen \textit{et al.},
+``SciPy 1.0: Fundamental algorithms for scientific computing in Python,''
+\textit{Nature Methods}, vol. 17, pp. 261--272, 2020.
+
+\end{thebibliography}
+
+\end{document}
