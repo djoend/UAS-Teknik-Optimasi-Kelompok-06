@@ -148,7 +148,7 @@ Berdasarkan hasil perhitungan, diperoleh biaya minimum untuk masing-masing kombi
 
 Hasil pengujian menunjukkan bahwa:
 
-- Kedua metode menghasilkan biaya dan takaran bahan yang sama dalam toleransi absolut \(10^{-7}\).
+- Kedua metode menghasilkan biaya dan takaran bahan yang sama dalam toleransi absolut $10^{-7}$.
 - Seluruh variabel artifisial pada solusi akhir Big M bernilai nol.
 - Seluruh kendala gizi terpenuhi pada kelima kombinasi menu.
 - Kendala kalsium dan vitamin A aktif pada seluruh kombinasi menu.
